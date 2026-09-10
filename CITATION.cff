@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite the associated manuscript."
+title: "Simultaneous Conformal Risk Control for Multi-Venue Smart Order Routing"
+type: software
+authors:
+  - family-names: Hakimian
+    given-names: Ehsan
+    orcid: "https://orcid.org/0009-0001-4721-1361"
+repository-code: "https://github.com/ehsanhakimian/simultaneous-conformal-risk-control-sor"
+date-released: 2026-09-10

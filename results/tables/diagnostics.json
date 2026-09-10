@@ -1,0 +1,29 @@
+{
+  "seed": 20260901,
+  "n_steps": 3600,
+  "split": {
+    "train": 1800,
+    "calibration": 720,
+    "validation": 540,
+    "test": 540
+  },
+  "alpha": 0.1,
+  "qhat": 1.2938909033227743,
+  "test_mae_bps": 0.15667591921611637,
+  "test_simultaneous_coverage": 0.9018518518518519,
+  "test_marginal_coverage": [
+    0.9648148148148148,
+    0.9703703703703703,
+    0.9611111111111111,
+    0.9740740740740741
+  ],
+  "mean_half_width_bps": [
+    0.4143376282287835,
+    0.4236315697671148,
+    0.42920800258105335,
+    0.43432417625510955
+  ],
+  "selected_lambda": 0.2,
+  "selected_kappa": 0.4,
+  "selection_criterion": "validation mean + 2*SD"
+}

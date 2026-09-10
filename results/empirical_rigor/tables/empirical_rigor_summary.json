@@ -1,0 +1,107 @@
+{
+  "walk_forward_folds": 7,
+  "walk_forward_gc_mean_bps": 1.2523146548974773,
+  "walk_forward_diag_mean_bps": 1.2473891366905427,
+  "white_reality_check": {
+    "best_mean_saving_bps": 0.0001630152661549015,
+    "p_value": 0.562,
+    "reps": 499,
+    "block_length": 18
+  },
+  "romano_wolf_min_p": 0.524,
+  "sensitivity_configurations": 36,
+  "sensitivity_decision_subsample_stride": 9,
+  "leakage_audit": [
+    {
+      "Alignment": "Causal_Xt_to_Yt",
+      "TrainN": 2519,
+      "TestN": 1080,
+      "MAE_bps": 0.1519093613989973,
+      "RMSE_bps": 0.20086094404411317
+    },
+    {
+      "Alignment": "Lagged_XtMinus1_to_Yt",
+      "TrainN": 2519,
+      "TestN": 1080,
+      "MAE_bps": 0.1707705774960459,
+      "RMSE_bps": 0.22867812562471487
+    },
+    {
+      "Alignment": "FutureShiftPlacebo_XtPlus1_to_Yt",
+      "TrainN": 2519,
+      "TestN": 1080,
+      "MAE_bps": 0.17045604639053497,
+      "RMSE_bps": 0.22682679710305384
+    }
+  ],
+  "stress_cost_rows": 24,
+  "regime_rows": 36,
+  "execution_savings": [
+    {
+      "MeanSaving_bps": 0.0008778178877125414,
+      "SDSaving_bps": 0.007536418257470719,
+      "HitRate": 0.4888888888888889,
+      "SharpeStyle": 0.11647680074581529,
+      "InformationRatioStyle": 0.11647680074581529,
+      "SortinoStyle": 0.1567031080434977,
+      "CumulativeSavingsMDD_bps": -0.11355103889255813,
+      "Policy": "GraphMean",
+      "BlockBootstrapMeanSaving_bps": 0.0008778178877125414,
+      "CI95Low_bps": 0.0001875107998022825,
+      "CI95High_bps": 0.001548040149510655
+    },
+    {
+      "MeanSaving_bps": 0.0001399595234363494,
+      "SDSaving_bps": 0.011233883621608263,
+      "HitRate": 0.4888888888888889,
+      "SharpeStyle": 0.012458694441799152,
+      "InformationRatioStyle": 0.012458694441799152,
+      "SortinoStyle": 0.017649413560474538,
+      "CumulativeSavingsMDD_bps": -0.23876850915793613,
+      "Policy": "ResidualMV",
+      "BlockBootstrapMeanSaving_bps": 0.0001399595234363494,
+      "CI95Low_bps": -0.0007953559924358575,
+      "CI95High_bps": 0.001065415420762539
+    },
+    {
+      "MeanSaving_bps": -0.004791002502969517,
+      "SDSaving_bps": 0.02137545973798286,
+      "HitRate": 0.40370370370370373,
+      "SharpeStyle": -0.224135647218675,
+      "InformationRatioStyle": -0.224135647218675,
+      "SortinoStyle": -0.3165280999667895,
+      "CumulativeSavingsMDD_bps": -2.644648636239732,
+      "Policy": "SC-PSD",
+      "BlockBootstrapMeanSaving_bps": -0.004791002502969517,
+      "CI95Low_bps": -0.006613072791431958,
+      "CI95High_bps": -0.0028760779689571817
+    },
+    {
+      "MeanSaving_bps": 0.00011703133715517986,
+      "SDSaving_bps": 0.019839976098526214,
+      "HitRate": 0.42777777777777776,
+      "SharpeStyle": 0.005898764019371645,
+      "InformationRatioStyle": 0.005898764019371645,
+      "SortinoStyle": 0.007075839542953679,
+      "CumulativeSavingsMDD_bps": -0.6174479525079352,
+      "Policy": "Greedy",
+      "BlockBootstrapMeanSaving_bps": 0.00011703133715517986,
+      "CI95Low_bps": -0.0017805642324944763,
+      "CI95High_bps": 0.0018040551920577293
+    },
+    {
+      "MeanSaving_bps": -0.026779935207037163,
+      "SDSaving_bps": 0.05113967693422005,
+      "HitRate": 0.2777777777777778,
+      "SharpeStyle": -0.5236625808466421,
+      "InformationRatioStyle": -0.5236625808466421,
+      "SortinoStyle": -0.6949005934729924,
+      "CumulativeSavingsMDD_bps": -14.522906195322205,
+      "Policy": "Equal",
+      "BlockBootstrapMeanSaving_bps": -0.026779935207037163,
+      "CI95Low_bps": -0.031197821758783776,
+      "CI95High_bps": -0.021493114266245082
+    }
+  ],
+  "methodology_rows": 11
+}

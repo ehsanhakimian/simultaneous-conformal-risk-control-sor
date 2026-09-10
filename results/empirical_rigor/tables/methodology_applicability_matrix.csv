@@ -1,0 +1,12 @@
+Methodology,Status,Paper-specific treatment
+Tick/LOB granularity,Partially implemented,Synthetic pre-decision microstructure panel + production MBO/MBP schema; no claim of real tick evidence.
+Survivorship bias,Protocol implemented,Not statistically applicable to the fixed synthetic venue experiment; real security panels must retain historical exits/delistings.
+Look-ahead bias,Implemented,"Strict chronological folds, training-only scaling, separated calibration/validation/test, and a future-shift placebo audit."
+Spread/fees/slippage/impact,Implemented as stress layer,"Transparent cost decomposition with common random shocks and participation-sensitive nonlinear impact; real-data schema accepts clearing fees and transaction taxes when applicable; borrow cost remains an upstream strategy input; coefficients are synthetic, not exchange calibrated."
+Walk-forward testing,Implemented,Seven expanding folds with separate calibration and validation windows.
+Multiple testing,Implemented,White-style reality check and Romano-Wolf-style stepdown over a prespecified SC-PSD parameter family using moving-block bootstrap.
+Sharpe/Sortino/IR/MDD,Adapted only,"Reported as execution-savings diagnostics, not portfolio-return statistics; no annualization is imposed."
+Fama-French alpha,Not applicable to core paper,SC-PSD routes a given parent order; it does not choose securities or claim return alpha. Factor tests belong to an upstream investment strategy.
+Regime robustness,Implemented,"Calm/stress plus high-volatility, high-latency, low-depth, and high-cancellation slices."
+Parameter sensitivity,Implemented,36 prespecified alpha/lambda/kappa configurations evaluated on a deterministic every-third-decision diagnostic subset of the untouched primary test path; no reported primary model is retuned on it.
+Economic interpretability,Implemented,"Cost components, conformal width, impact, capacity, concentration, and graph-risk curvature remain separately auditable."

@@ -1,0 +1,704 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{booktabs,threeparttable,array,tabularx,longtable}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{siunitx}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{listings}
+\usepackage{lineno}
+\usepackage[style=apa,natbib=true,backend=biber,sorting=nyt,maxbibnames=20,giveninits=true,doi=true,url=true,isbn=false]{biblatex}
+\addbibresource{references.bib}
+
+\ifdefined\ReviewLines
+  \doublespacing
+\else
+  \onehalfspacing
+\fi
+\setlength{\parskip}{0.22em}
+\setlength{\parindent}{1.25em}
+\captionsetup{font=small,labelfont=bf}
+\captionsetup[figure]{name=Fig.,labelsep=space}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}\newtheorem{remark}{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Pp}{\mathbb{P}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\SCPSD}{\textsc{SC-PSD}\xspace}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\orcidurl}{https://orcid.org/0009-0001-4721-1361}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2.0cm}
+{\LARGE\bfseries Simultaneous Conformal Risk Control for Multi-Venue Smart Order Routing\par}
+\vspace{1.4cm}
+{\large Ehsan Hakimian\par}
+\vspace{0.45cm}
+{\normalsize University of Applied Sciences for Business \& Society BFI Vienna (UAS for Business \& Society), Vienna, Austria\par}
+\vspace{0.55cm}
+\begin{minipage}{0.84\textwidth}
+\centering
+\textbf{Corresponding author:} \href{mailto:fhb241835@hwg.at}{fhb241835@hwg.at}\\
+\textbf{Alternative e-mail:} \href{mailto:hakimian_ehsan@hotmail.com}{hakimian\_ehsan@hotmail.com}\\
+\textbf{ORCID:} \href{\orcidurl}{0009-0001-4721-1361}\\
+\textbf{Running title:} Simultaneous Conformal Risk Control
+\end{minipage}
+\vfill
+{\normalsize September 2026\par}
+\end{titlepage}
+\ifdefined\ReviewLines\linenumbers\fi
+
+\begin{abstract}
+Smart order routing allocates a parent order across venues when estimated execution costs can be materially uncertain. We develop a transparent routing controller that combines simultaneous split-conformal calibration with positive-semidefinite (PSD) uncertainty regularization in a constrained convex program. The calibration stage forms a joint rectangle for venue-level post-decision market-cost proxies, while the routing stage prices upper-side uncertainty and adds PSD curvature. We establish finite-sample simultaneous coverage under exchangeability, existence and uniqueness under feasible-difference curvature, a route-uniform upper bound, an execution-proxy decision-loss guarantee relative to a full-information oracle route, Lipschitz allocation stability, and a monotone cost--uncertainty frontier. Controlled experiments show near-nominal baseline coverage and stable routes. A factorial six-seed study over miscoverage, penalty strength, venue count, and four PSD specifications finds a consistent concentration reduction and generally lower dispersion, purchased through a small mean-cost premium; tail-cost intervals are wider. An external parameter-transfer exercise imports published estimates from synchronized NASDAQ BX, PSX, and Nasdaq Stock Market ITCH books. It is explicitly a market-data proxy validation, not a new raw-feed or live-routing backtest. Fixed calibration deteriorates under designed shifts, whereas sequential adaptation restores coverage toward target. Graph structure remains an optional PSD construction because dynamic and permuted topologies perform similarly.
+\end{abstract}
+
+\noindent\textbf{Keywords:} smart order routing; conformal prediction; uncertainty quantification; convex optimization; algorithmic trading; market microstructure.\\
+\textbf{OR/MS Subject Classifications:} Financial institutions---brokerage/trading; Decision analysis---risk; Programming---nonlinear and quadratic.\\
+\textbf{Area of Review:} Financial Engineering.\\
+\textbf{JEL Classification:} C45; C61; G14; G17.
+
+\section{Introduction}
+Execution turns an investment decision into an observable implementation cost. A parent order must be divided into child orders whose venue, size, timing, and aggressiveness determine fees, slippage, market impact, and opportunity cost. Classical execution models formalize the trade-off between price impact and inventory risk \citep{bertsimas1998,almgren2001,obizhaeva2013}. Market fragmentation adds a cross-venue allocation problem because the same instrument can trade simultaneously on books with different spreads, depths, queue conditions, fee schedules, and latencies \citep{foucault2008,jain2017}. Algorithmic trading can improve liquidity in some settings, but it also makes routing quality increasingly dependent on timely and well-governed state estimates \citep{hendershott2011}.
+
+Multi-venue smart order routing is therefore a decision problem under forecast uncertainty rather than a simple ranking of point predictions. When venue-cost estimates are treated as exact, small forecast differences can produce large allocation changes. The practical question is whether uncertainty about the entire venue-cost vector can be calibrated jointly and incorporated into routing while preserving feasibility, interpretability, and computational tractability.
+
+Several research streams bear directly on that question. Convex execution and order-placement models provide explicit economic objectives and hard feasibility constraints \citep{contkukanov2017}. Online-learning formulations address routing under partial feedback \citep{bernasconi2022,ji2026}, while reinforcement-learning methods model richer sequential execution problems \citep{nevmyvaka2006,schnaubelt2022,nagy2023}. Decision-focused learning shows that predictive accuracy and downstream execution quality are not interchangeable objectives \citep{kweon2024}. Conformal prediction supplies finite-sample calibration under exchangeability \citep{lei2018}, and recent research explicitly connects conformal sets with robust and downstream optimization \citep{johnstone2021,patel2024cpo,cortesgomez2025,hu2026crc}. The contribution of this paper is consequently not the generic combination of conformal prediction and optimization.
+
+Our focus is an execution-specific architecture. We calibrate a vector of post-decision market-cost proxies that remains observable at every venue on a common horizon, then insert the resulting uncertainty widths into a constrained smart-order-routing problem. The routing objective contains both an upper-side conformal adjustment and a general positive-semidefinite uncertainty regularizer. The PSD matrix can be diagonal, covariance based, factor structured, or otherwise constructed from pre-decision information. A graph-weighted matrix is retained only as one optional specification; none of the analytical results requires a graph.
+
+Two research questions organize the analysis. \textbf{RQ1} asks whether simultaneous vector uncertainty can be calibrated and embedded in a constrained routing program with explicit coverage, convexity, upper-bound, and stability properties. \textbf{RQ2} asks what PSD uncertainty regularization purchases in economic terms: how mean cost, dispersion, concentration, and allocation sensitivity change as uncertainty aversion rises, and whether those patterns persist under distribution shift.
+
+Prediction, calibration, and control are kept separate by design. A supervised model first forecasts a venue-level market-cost proxy using only pre-decision information. A normalized maximum residual is then calibrated on a held-out sample to target simultaneous vector coverage. Finally, the router solves a small convex quadratic program with quantity-conservation and capacity constraints, using conformal half-widths as an upper-side cost adjustment and a pre-decision PSD matrix as additional curvature.
+
+Six analytical results characterize this controller. We establish finite-sample simultaneous coverage, including the extreme-miscoverage order-statistic case; existence and a feasible-difference uniqueness condition; a route-uniform upper bound for the uncertain linear proxy-cost component; an execution-proxy decision-loss guarantee relative to a full-information oracle route; a Lipschitz allocation-stability bound; and a monotone base-cost--uncertainty frontier. These are decision-control results rather than profitability claims.
+
+The controlled experiments are designed to test those claims and their failure modes. Repeated baseline calibrations remain close to nominal coverage, routing problems remain feasible, and numerical sensitivity diagnostics agree with the analytical curvature and decision-loss bounds. Across 20 seeds, the structured PSD policy pays a small mean-cost premium relative to a diagonal conformal benchmark while reducing within-test dispersion and maximum venue concentration. A factorial effect-size study extends this comparison over three miscoverage levels, three PSD prices, three venue counts, and four PSD constructions, with paired 95\% confidence intervals across six independent seeds. Tail-cost improvement remains less conclusive. Fixed split-conformal calibration deteriorates under designed shifts, whereas sequential adaptation recovers coverage toward the target. Static and permuted graph controls remain close to the dynamic graph specification, so the empirical evidence supports calibrated uncertainty regularization more strongly than topology-specific economic gains.
+
+The study is therefore presented as a reproducible theory-and-mechanism analysis. It shows how simultaneous calibrated vector uncertainty can be made operational inside a transparent routing program. To improve external grounding without overstating the evidence, we additionally transfer the published lit-pool parameter estimates of \citet{ji2026}, which were obtained from synchronized NASDAQ BX, PSX, and Nasdaq Stock Market order books. This exercise is labeled throughout as an external market-data proxy validation; claims about live execution savings still require a new raw-feed, synchronized multi-venue backtest.
+
+\section{Related Literature and Benchmark Positioning}
+\subsection{Convex execution and multi-venue placement}
+Implementation shortfall provides the standard accounting framework for execution cost \citep{perold1988}. In the mean--variance formulation of \citet{almgren2001}, market impact and inventory-risk variance generate an efficient frontier over liquidation trajectories; \citet{bertsimas1998} obtain related dynamic execution controls, while \citet{obizhaeva2013} model supply--demand dynamics in the limit-order book. These papers make risk aversion explicit even when the market-impact assumptions are stylized.
+
+Market fragmentation changes the decision variable from a trading path to a destination vector. Competition for order flow and smart routing has long been linked to venue structure and market quality \citep{foucault2008,jain2017}. \citet{contkukanov2017} model exchange choice, fees, queue conditions, fill uncertainty, and over- or under-execution penalties in a convex placement framework. The present controller follows the same preference for an interpretable objective and hard feasibility constraints, but adds a state-dependent uncertainty layer whose coefficients are calibrated from forecast errors and whose curvature can represent cross-venue dependence.
+
+\subsection{Online learning, reinforcement learning, and decision-focused execution}
+Bandit methods are natural when outcomes are observed only for selected actions. \citet{bernasconi2022} formulate dark-pool allocation as a combinatorial multi-armed bandit. The closest contemporary smart-routing benchmark is \citet{ji2026}: RISE and RISE++ address risk-aware linear bandits, derive near-optimal regret guarantees, and validate the linear structure using NASDAQ ITCH data. Their information structure differs from ours. \SCPSD assumes a supervised venue-cost vector and solves a continuous allocation after forecasts are available; RISE and RISE++ learn under partial feedback over time. Direct performance rankings are therefore meaningful only under a matched feedback protocol.
+
+Reinforcement learning addresses a broader sequential-control problem. Early work by \citet{nevmyvaka2006} demonstrated reinforcement learning for optimized trade execution, while more recent studies use deep reinforcement learning for limit-order placement and signal execution \citep{schnaubelt2022,nagy2023}. Such methods can represent nonlinear state and action dynamics that a one-step convex router cannot. Their greater representational flexibility comes with more demanding training, validation, and governance requirements. Here, prediction, uncertainty calibration, and allocation remain separately auditable components.
+
+Decision-focused learning provides another route from prediction to execution. \citet{kweon2024} train forecasting models with the downstream execution objective in mind because minimizing prediction error need not minimize transaction cost. Our predictor is not trained end-to-end through the routing objective. That choice can sacrifice decision-specific predictive efficiency, but it preserves a clearly interpretable calibration residual and simplifies stress testing of the controller.
+
+\subsection{Conformal prediction for downstream optimization}
+The connection between conformal uncertainty and optimization is established prior art. \citet{johnstone2021} use conformal prediction regions as finite-sample uncertainty sets for robust optimization, including Mahalanobis-score constructions. \citet{patel2024cpo} develop conformal contextual robust optimization and a predict-then-optimize framework with high-dimensional uncertainty regions. More recent work makes the uncertainty construction itself decision aware: \citet{cortesgomez2025} tailor conformal sets to downstream utility, and \citet{hu2026crc} calibrate prediction sets against explicit robustness requirements.
+
+Against this literature, the contribution claimed here is deliberately narrow. The paper calibrates the complete vector of venue-level market-cost proxies with a maximum normalized score and embeds the resulting upper-cost vector in a conservation- and capacity-constrained smart-order-routing problem. The accompanying PSD regularizer is used to control concentration and allocation sensitivity. The novelty lies in this execution-specific decision architecture and the resulting analytical properties, not in the general idea of passing conformal uncertainty into an optimizer.
+
+\subsection{Relational prediction and uncertainty quantification}
+Split conformal prediction provides finite-sample marginal coverage under exchangeability and can be wrapped around arbitrary regression estimators \citep{lei2018}. Financial time series violate exchangeability in familiar ways, motivating adaptive procedures such as \citet{gibbs2021}. \citet{cini2025} further exploit relational structure for conformal uncertainty estimation in correlated time series. These results motivate two choices in our design: the vector-calibration step is kept separate from the point predictor, and the exchangeability theorem is treated as a benchmark rather than a production guarantee under market drift.
+
+Relational representations are not central to the theoretical contribution. DeepLOB and HLOB show that structured limit-order-book information can improve prediction in real markets \citep{zhang2019,briola2025}, yet graph diffusion does not improve held-out mean absolute error in the present controlled experiment. Graph structure is therefore retained only as one possible PSD construction and as a falsification exercise against static and permuted controls.
+
+\citet{irshad2026} provide an execution-specific conformal reference by comparing uncertainty-aware conformal policies with reinforcement learning for VWAP execution on U.S. equities. Our decision object differs: it is a continuous multi-venue allocation using simultaneous vector uncertainty. The current study does not claim empirical dominance over that real-data design.
+
+\subsection{Comparative positioning}
+Table \ref{tab:litmatrix} summarizes the relationship to representative benchmarks. The comparison is intentionally restricted to claims that remain valid under the relevant information structures; several methods solve problems that \SCPSD does not solve, and vice versa.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Positioning against representative execution and uncertainty-aware benchmarks}
+\label{tab:litmatrix}
+\begin{tabularx}{\textwidth}{p{0.20\textwidth}p{0.18\textwidth}p{0.19\textwidth}X}
+\toprule
+Reference / approach & Feedback structure & Primary decision object & Relation to the present paper\\
+\midrule
+\citet{almgren2001} & Model-based & Dynamic execution schedule & Classical impact--risk benchmark; no conformal calibration or multi-venue vector uncertainty.\\
+\citet{ji2026} (RISE/RISE++) & Partial bandit feedback & Risk-aware routing action & Learns under censored feedback with regret guarantees; our controller assumes supervised venue-cost vectors and a continuous constrained allocation.\\
+\citet{irshad2026} & Realized execution feedback & VWAP execution policy & Execution-specific conformal comparator; different objective, market protocol, and decision space.\\
+\citet{johnstone2021,patel2024cpo} & Supervised/contextual uncertainty & Robust downstream optimization & Establish conformal uncertainty sets for optimization; our contribution specializes simultaneous vector calibration and PSD regularization to smart order routing.\\
+\SCPSD (this paper) & Supervised full venue-cost proxy & Continuous multi-venue allocation & Joint split-conformal rectangle plus PSD uncertainty regularization under conservation and capacity constraints.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Matched information-set comparison with Ji--Xu--Zhu}
+\label{sec:jxzmatch}
+A direct numerical ranking of \SCPSD against RISE or RISE++ would conflate different information structures. Let $\mathcal I_t^{\mathrm{full}}$ denote the pre-decision state together with the supervised history of complete post-decision proxy vectors $Y_s\in\mathbb R^m$, $s<t$. This is the information set used to fit and calibrate \SCPSD. Let $\mathcal I_t^{\mathrm{bandit}}$ denote the state, past chosen routing actions, and the rewards observed only for those chosen actions. RISE and RISE++ are designed for the latter setting \citep{ji2026}. In general,
+\begin{equation}
+\mathcal I_t^{\mathrm{bandit}}\subsetneq\mathcal I_t^{\mathrm{full}},
+\label{eq:information_sets}
+\end{equation}
+whenever the unchosen components of $Y_s$ are observable market-wide proxies but the bandit learner is restricted to selected-action feedback.
+
+The action spaces also differ. RISE/RISE++ operate on a finite combinatorial action set and learn unknown linear mean and variance parameters through exploration. \SCPSD solves a continuous quantity-conservation problem after a supervised forecast vector is available. Their performance criteria are therefore different: Ji--Xu--Zhu analyze cumulative mean--variance regret relative to an optimal single action, whereas this paper evaluates one-step proxy cost, dispersion, concentration, calibration, and stability conditional on a parent order. Table \ref{tab:jxzinfo} makes the restriction explicit.
+
+\begin{table}[t]\centering
+\caption{Why a raw numerical ranking against RISE/RISE++ is not information-set matched}\label{tab:jxzinfo}
+\begin{tabularx}{\textwidth}{p{0.20\textwidth}XX}
+\toprule
+Dimension & Ji--Xu--Zhu RISE/RISE++ & \SCPSD in this paper\\
+\midrule
+Feedback & Reward from selected bandit action; exploration is required & Complete post-decision market-cost proxy vector used for supervised learning and calibration\\
+Action space & Finite combinatorial routing actions & Continuous simplex/box allocation with capacities\\
+Uncertainty object & Unknown linear reward mean and variance & Held-out simultaneous conformal residual vector plus PSD geometry\\
+Criterion & Cumulative mean--variance regret & One-step proxy cost, dispersion, concentration, and decision stability\\
+Oracle/comparator & Best single action under the mean--variance model & Full-information proxy-cost route and matched full-information baselines\\
+Market-data role & NASDAQ ITCH used to validate/estimate SOR structure and run numerical experiments & Published lit-pool estimates are transferred only as an external proxy check; simulator remains the source of multi-venue policy outcomes\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Accordingly, this paper uses ResidualMV as a \emph{matched full-information mean--variance comparator} rather than relabeling it as RISE. Implementing RISE/RISE++ on the same simulator would become meaningful only after censoring feedback to selected actions, discretizing the routing space, and evaluating cumulative mean--variance regret under the same horizon. Doing only one of those transformations would advantage one method by information rather than algorithmic quality. The external parameter-transfer exercise in Section \ref{sec:itchproxy} instead uses the published Ji--Xu--Zhu lit-pool estimates for a common empirical reference without claiming head-to-head algorithmic dominance.
+
+\section{Methodology}
+\subsection{Routing problem and information set}
+There are $m\ge2$ venues trading the same instrument. At decision time $t$, a child quantity $q_t>0$ must be allocated as $u_t\in\R_+^m$. Feasible routes satisfy
+\begin{equation}
+\mathcal U_t=\{u\in\R^m:\one^\top u=q_t,\;0\le u_i\le \bar u_{it}\},
+\label{eq:feasible}
+\end{equation}
+where $\bar u_{it}$ is a pre-trade capacity bound. The model requires $\sum_i\bar u_{it}\ge q_t$. In deployment, the capacity should be interpreted as a risk limit or conservative executable-volume estimate, not as certain future fill volume.
+
+Each venue has a pre-decision feature vector
+\begin{equation}
+x_{it}=(s_{it},D_{it},I_{it},F_{it},C_{it},R_{it},\sigma_{it},f_i,\ell_{it},\delta_{it}),
+\label{eq:features}
+\end{equation}
+covering spread, displayed depth, queue imbalance, order flow, cancellation intensity, trade-to-order activity, short-horizon volatility, explicit fee or rebate, latency, and price dislocation. Only information available before route construction is admissible.
+
+The supervised target is deliberately defined so that a complete venue vector is observable after every decision time. Fix a common post-decision horizon $\Delta>0$ and let $\mathcal Z_{i,t:t+\Delta}$ denote the synchronized quote, trade, depth, fee, and latency information observed for venue $i$ over that horizon. We define
+\begin{equation}
+Y_{it}:=\psi_\Delta\!\left(\mathcal Z_{i,t:t+\Delta};P_t^{\rm ref},f_i\right),
+\label{eq:proxy_target}
+\end{equation}
+where $\psi_\Delta$ is a pre-specified market-cost mapping expressed in basis points relative to a common reference price $P_t^{\rm ref}$. It may combine effective spread or quote movement, explicit fees or rebates, displayed-depth pressure, and a latency/slippage proxy, but it does not depend on whether venue $i$ receives an order at time $t$. Thus $Y_t=(Y_{1t},\ldots,Y_{mt})^\top$ is a \emph{post-decision market-cost proxy vector observable at every venue}, not a vector of counterfactual realized fill costs. Realized execution cost is reserved for ex post policy evaluation when fill data are available. This distinction removes the full-information-label objection from the calibration layer: the conformal score uses market-wide proxy labels that are observable regardless of the chosen route.
+
+\subsection{Prediction layer}
+The prediction layer is model-agnostic: any estimator trained exclusively on pre-decision information may produce $\widehat\mu_t$. The reference code uses transparent ridge specifications and reports a graph-diffusion feature expansion only as an empirical ablation. Because that expansion does not improve held-out mean absolute error over a simpler own-venue ridge benchmark, no theoretical or novelty claim depends on relational prediction.
+
+\subsection{Simultaneous conformal calibration}
+Let $Y_t=(Y_{1t},\ldots,Y_{mt})^\top$ be the post-decision market-cost proxy vector from \eqref{eq:proxy_target}, and let $\widehat\mu_t$ be its point forecast. Let $s_{it}^{\rm unc}>0$ be a positive scale computed only from pre-decision stress variables such as volatility, cancellation activity, latency, and price dislocation. On a calibration set $\mathcal C$ of size $n_c$, define
+\begin{equation}
+R_t=\max_{1\le i\le m}\frac{|Y_{it}-\widehat\mu_{it}|}{s_{it}^{\rm unc}}.
+\label{eq:score}
+\end{equation}
+For target miscoverage $\alpha\in(0,1)$, set
+\begin{equation}
+k_\alpha=\left\lceil(n_c+1)(1-\alpha)\right\rceil,
+\qquad
+\widehat q_\alpha=
+\begin{cases}
+R_{(k_\alpha)}, & k_\alpha\le n_c,\\
++\infty, & k_\alpha=n_c+1,
+\end{cases}
+\label{eq:conformal_quantile}
+\end{equation}
+where $R_{(j)}$ is the $j$th calibration order statistic. The $+\infty$ convention handles extremely small $\alpha$ without silently replacing the unavailable $(n_c+1)$st order statistic by the sample maximum. The simultaneous rectangle is
+\begin{equation}
+\Gamma_t=\prod_{i=1}^m[\widehat\mu_{it}-r_{it},\widehat\mu_{it}+r_{it}],
+\qquad r_{it}=\widehat q_\alpha s_{it}^{\rm unc}.
+\label{eq:rectangle}
+\end{equation}
+The maximum score is essential. Calibrating each venue separately would target marginal events; the route is chosen from the vector, so a simultaneous event is the relevant unit for robust control.
+
+\begin{assumption}[Conditional exchangeability]\label{ass:exchange}
+Conditional on the fitted predictor and the pre-decision scale rule, the $n_c$ calibration vectors and the next target vector are exchangeable.
+\end{assumption}
+
+\begin{proposition}[Finite-sample simultaneous coverage]\label{prop:coverage}
+Under Assumption \ref{ass:exchange},
+\begin{equation}
+\Pp(Y_t\in\Gamma_t)\ge1-\alpha.
+\end{equation}
+Equivalently, with probability at least $1-\alpha$, all venue residuals fall inside their intervals at the same decision time.
+\end{proposition}
+
+This proposition is a benchmark, not a declaration that high-frequency market data are exchangeable. Persistent distribution shift requires a rolling, block, weighted, or adaptive calibration scheme with a guarantee stated for that scheme. The paper therefore reports the finite-sample theorem and separately treats adaptive conformal inference as an empirical extension \citep{gibbs2021}.
+
+\subsection{PSD uncertainty-regularized routing}
+Define $r_t=(r_{1t},\ldots,r_{mt})^\top$ from the simultaneous conformal rectangle and let $P_t\succeq0$ be any positive-semidefinite uncertainty-geometry matrix constructed from information available before routing. The matrix may be diagonal, residual-covariance based, factor structured, or otherwise designed; the analytical results below require positive semidefiniteness and the stated curvature conditions, not a particular topology.
+
+Let $H_t\succeq0$ be an own-impact or convex capacity-pressure matrix. The proposed \SCPSD route solves
+\begin{equation}
+ u_t^*=\argmin_{u\in\mathcal U_t}
+ \left\{\widehat\mu_t^\top u+\beta r_t^\top u+\frac12u^\top H_tu+\lambda u^\top P_tu\right\},
+\label{eq:scpsd}
+\end{equation}
+with $\beta,\lambda\ge0$. The first term exploits point forecasts of the observable market-cost proxy, the second prices upper-side conformal uncertainty, the third discourages impact-heavy concentration, and the fourth supplies PSD uncertainty curvature. Because every term is computable before the route, the objective is auditable and can be decomposed after each decision.
+
+A graph is only one optional structured extension: with $W_t=\diag(r_{1t}/\bar r_t)$, $\bar r_t=m^{-1}\sum_i r_{it}$, and a pre-decision normalized adjacency $\widetilde A_t$, one may set $P_t=W_t(I+\kappa\widetilde A_t)^\top(I+\kappa\widetilde A_t)W_t\succeq0$; no proposition below requires this choice.
+
+\begin{proposition}[Convexity, existence, and uniqueness]\label{prop:convex}
+If $\mathcal U_t$ is nonempty, $H_t\succeq0$, and $P_t\succeq0$, then \eqref{eq:scpsd} has at least one minimizer. Let $M_t=H_t+2\lambda P_t$. If
+\begin{equation}
+v^\top M_tv>0
+\end{equation}
+for every nonzero feasible difference direction $v=u-u'$ with $u,u'\in\mathcal U_t$ (and therefore $\one^\top v=0$), then the minimizer is unique.
+\end{proposition}
+
+\begin{proposition}[Route-uniform robust linear-cost bound]\label{prop:robust}
+On the event $Y_t\in\Gamma_t$, every feasible $u\in\mathcal U_t$ satisfies
+\begin{equation}
+Y_t^\top u\le(\widehat\mu_t+r_t)^\top u.
+\label{eq:robust}
+\end{equation}
+Hence, under Assumption \ref{ass:exchange}, inequality \eqref{eq:robust} holds simultaneously for all feasible nonnegative routes with probability at least $1-\alpha$.
+\end{proposition}
+
+The qualifier ``linear'' is important. Equation \eqref{eq:robust} bounds the uncertain linear market-cost-proxy component. It does not provide a coverage statement for realized fills, misspecified impact, uncertain capacities, hidden liquidity, or strategic reactions from other traders.
+
+Define the one-step execution-proxy cost
+\begin{equation}
+C_t(u;Y_t)=Y_t^\top u+\frac12u^\top H_tu,
+\label{eq:proxy_cost}
+\end{equation}
+and let $u_t^{\mathrm{or}}\in\argmin_{u\in\mathcal U_t}C_t(u;Y_t)$ be the infeasible full-information oracle that observes $Y_t$ before routing.
+
+\begin{theorem}[Execution-proxy decision-loss guarantee]\label{thm:decisionloss}
+Suppose $\beta\ge1$, $\lambda\ge0$, $P_t\succeq0$, and $u_t^{\mathrm{SC}}$ solves \eqref{eq:scpsd}. On the simultaneous event $Y_t\in\Gamma_t$,
+\begin{align}
+0\le C_t(u_t^{\mathrm{SC}};Y_t)-C_t(u_t^{\mathrm{or}};Y_t)
+&\le (\beta+1)r_t^\top u_t^{\mathrm{or}}+\lambda (u_t^{\mathrm{or}})^\top P_tu_t^{\mathrm{or}} \label{eq:decisionloss}\\
+&\le (\beta+1)q_t\norm{r_t}_\infty+\lambda q_t^2\norm{P_t}_2.\nonumber
+\end{align}
+Under Assumption \ref{ass:exchange}, the bound therefore holds with probability at least $1-\alpha$ for the next exchangeable target vector.
+\end{theorem}
+
+Theorem \ref{thm:decisionloss} connects simultaneous calibration directly to the routing decision. The first term prices the uncertainty width encountered by the oracle route; the second makes explicit the decision-loss price paid for PSD regularization. The theorem is intentionally one-step and proxy based. It is not an online bandit-regret result and does not turn $Y_t$ into realized fill cost.
+
+\begin{theorem}[Allocation stability]\label{thm:stability}
+Fix $t$ and write the objective as $F_c(u)=c^\top u+\tfrac12u^\top M_tu$, where $c=\widehat\mu_t+\beta r_t$. Suppose there exists $m_t>0$ such that
+\begin{equation}
+v^\top M_tv\ge m_t\norm{v}_2^2
+\end{equation}
+for every feasible difference $v=u-u'$ with $u,u'\in\mathcal U_t$. For two linear cost vectors $c,c'$, let $u(c),u(c')$ denote the unique minimizers. Then
+\begin{equation}
+\norm{u(c)-u(c')}_2\le\frac{\norm{c-c'}_2}{m_t}.
+\label{eq:lipschitz}
+\end{equation}
+Thus the Lipschitz bound is justified by curvature over all possible optimizer differences, not by a tangent space attached to one active face.
+\end{theorem}
+
+\begin{proposition}[Monotone uncertainty frontier]\label{prop:frontier}
+Let $f$ be a fixed convex base cost and $R\ge0$ a fixed convex risk functional on a common feasible set $\mathcal U$. For $\lambda\ge0$, choose $u_\lambda\in\argmin_{u\in\mathcal U}\{f(u)+\lambda R(u)\}$. If $0\le\lambda_1<\lambda_2$, minimizers can be selected so that
+\begin{equation}
+R(u_{\lambda_2})\le R(u_{\lambda_1}),\qquad f(u_{\lambda_2})\ge f(u_{\lambda_1}).
+\end{equation}
+\end{proposition}
+
+The proposition formalizes a point that should remain visible in the empirical analysis: uncertainty control is purchased. A method that claims simultaneously lower mean cost, lower risk, and lower concentration in every regime deserves suspicion unless a separate predictive advantage explains the free lunch.
+
+\subsection{Algorithm and reproducibility architecture}
+The executable workflow follows the mathematical decomposition rather than a monolithic notebook. The core experiment uses four chronologically separated partitions:
+\begin{enumerate}[leftmargin=1.7em]
+\item generate or ingest synchronized pre-decision venue features and hard capacity limits;
+\item construct $A_t$ and $\widetilde A_t$ without future information;
+\item fit the cost predictor on the training partition;
+\item freeze the predictor and compute normalized vector residuals on the calibration partition;
+\item determine $\widehat q_\alpha$ from calibration data only;
+\item use a separate validation partition to choose routing hyperparameters and comparator risk penalties;
+\item freeze all choices before opening the final test partition;
+\item log point forecasts, half-widths, capacities, PSD risk matrices, allocations, realized evaluation costs, coverage events, and solver diagnostics.
+\end{enumerate}
+
+The empirical audit is implemented in a dedicated \texttt{empirical\_validation/} module rather than being folded into the core research script. This separation prevents the robustness suite from silently changing the primary specification. The validation module adds predictor ablations, proposition-level numerical diagnostics, a residual-covariance mean--variance comparator, repeated-seed experiments, distribution-shift tests, adaptive online calibration, graph-signal stress tests, and scalability profiling. Every generated table is written to \texttt{results/empirical\_validation/tables/}; raw policy costs are written to \texttt{data/empirical\_validation/}.
+
+The production code uses analytic gradients with SLSQP for the convex quadratic program and checks quantity conservation and capacity feasibility after each solve. A finite active-set enumeration remains as a deterministic fallback in small dimensions. Unit tests verify positive semidefiniteness of the structured risk matrix, route feasibility, and both the ordinary and extreme-alpha conformal order-statistic rules. The expanded numerical audit additionally records the smallest Hessian eigenvalue, maximum conservation error, maximum capacity violation, empirical stability ratio, robust-bound violations, and monotonicity checks over the uncertainty-penalty grid.
+
+For distribution shift, the package contains an explicitly labeled adaptive extension inspired by \citet{gibbs2021}. Let $e_t$ be the indicator that the simultaneous interval misses at time $t$, let $\alpha_0$ be the target miscoverage, and let $\alpha_t$ be the current adaptive level. The diagnostic update is
+\begin{equation}
+\alpha_{t+1}=\Pi_{[\alpha_{\min},\alpha_{\max}]}
+\left\{\alpha_t+\gamma(\alpha_0-e_t)\right\},
+\label{eq:adaptive-alpha}
+\end{equation}
+combined with a rolling window of normalized residual scores. The update uses the realized outcome only after the current route has been formed, so there is no look-ahead. Equation \eqref{eq:adaptive-alpha} is an empirical robustness mechanism, not a proof that the baseline split-conformal guarantee survives arbitrary market shift.
+
+\section{Experimental Design}
+\subsection{Evidentiary status and experimental design}
+The empirical study is a controlled mechanism experiment. It is designed to validate theorem-linked behavior, compare routing geometries, expose failure modes, and test software integrity. It is not evidence of realized exchange profitability. The baseline generator contains four venues and 3600 decision points with a persistent calm/stress state, common and idiosyncratic order-flow shocks, heterogeneous fees and latency, dynamic cross-venue dependence, stochastic capacity, and heteroskedastic execution-cost noise. No latent regime label is supplied to the predictor or router.
+
+The primary chronology is fixed before estimation: 1800 observations for training, 720 for conformal calibration, 540 for validation, and 540 for final testing. The selected routing values are $\lambda=0.20$ and $\kappa=0.40$. The expanded comparator set adds \emph{ResidualMV}, a conventional mean--variance route using a lightly shrunk covariance matrix of calibration residuals and a validation-selected risk coefficient $\eta=1.60$. It is a literature-inspired covariance-risk baseline, not an implementation of RISE or RISE++; the latter would require a matched partial-feedback bandit protocol.
+
+The validation suite has nine components. First, three forecasting models test whether graph diffusion itself improves point prediction. Second, the primary policy comparison adds ResidualMV to GraphMean, ConformalDiag, \SCPSD, Greedy, and Equal. Third, each analytical result is mapped to a numerical diagnostic, including the new execution-proxy decision-loss bound. Fourth, 20 independent seeds test whether the cost--risk pattern survives path variation. Fifth, a factorial effect-size experiment varies $\alpha$, $\lambda$, venue count, and PSD specification and reports paired confidence intervals. Sixth, an external parameter-transfer exercise imports the published lit-pool estimates from the synchronized NASDAQ ITCH study of \citet{ji2026}. Seventh, external-DGP stress scenarios evaluate fixed and adaptive conformal calibration. Eighth, a graph-signal experiment varies relational dependence and retains training-average and node-permuted graph falsifications. Ninth, venue count is increased from four to 32 to profile computational scaling.
+
+\section{Results}
+\subsection{Optional relational predictor ablation}
+Table \ref{tab:predablation} tests whether the optional relational feature expansion improves point prediction. The simple own-venue ridge model achieves the lowest test MAE, 0.15644 bps, compared with 0.15668 for the graph-diffusion ridge and 0.15745 for a pooled random forest. Differences are small, but the ranking matters. The routing results cannot be attributed to a superior graph forecast.
+
+\begin{table}[t]\centering
+\caption{Predictive ablation on the primary test partition}\label{tab:predablation}
+\begin{tabular}{lrrr}\toprule
+Predictor & MAE (bps) & RMSE (bps) & Bias (bps)\\\midrule
+OwnVenueRidge & 0.15644 & 0.20976 & -0.00264\\
+GraphDiffusionRidge & 0.15668 & 0.21010 & -0.00246\\
+PooledRandomForest & 0.15745 & 0.21172 & -0.00060\\
+\bottomrule\end{tabular}
+\end{table}
+
+This result justifies the strategic demotion of relational structure. The graph-diffusion basis is retained only as an optional structured specification; it is not used to explain the controller's principal allocation behavior.
+
+\subsection{Primary routing benchmark}
+At a nominal 90\% simultaneous level, fixed-path test coverage is 90.19\%. Table \ref{tab:mainexpanded} reports the expanded routing benchmark. GraphMean has the lowest mean cost. ResidualMV improves dispersion and concentration relative to GraphMean and ConformalDiag with almost no mean penalty. \SCPSD moves farther along the risk frontier: it reduces dispersion, tail cost, and maximum venue share, while paying a visible mean-cost premium.
+
+\begin{table}[t]\centering
+\caption{Expanded controlled test-set routing results}\label{tab:mainexpanded}
+\begin{threeparttable}\begin{tabular}{lrrrrrr}\toprule
+Policy & Mean & SD & P95 & CVaR95 & Max share & Entropy\\\midrule
+GraphMean & 1.1397 & 0.2759 & 1.7311 & 1.9130 & 0.4225 & 1.1265\\
+ResidualMV & 1.1405 & 0.2749 & 1.7319 & 1.9103 & 0.4092 & 1.1843\\
+ConformalDiag & 1.1406 & 0.2760 & 1.7323 & 1.9120 & 0.4247 & 1.1145\\
+\textsc{SC-PSD} & 1.1454 & 0.2716 & 1.7353 & 1.9038 & 0.3796 & 1.2857\\
+Greedy & 1.1405 & 0.2777 & 1.7321 & 1.9237 & 0.4338 & 1.0261\\
+Equal & 1.1674 & 0.2688 & 1.7444 & 1.9278 & 0.2500 & 1.3863\\
+\bottomrule\end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item Notes: cost statistics are basis points. Max share is the average largest fraction of the unit parent order sent to one venue. ResidualMV uses the covariance of calibration residuals; it is not RISE/RISE++.
+\end{tablenotes}\end{threeparttable}
+\end{table}
+
+Relative to ConformalDiag, \SCPSD pays 0.00479 bps on the fixed path, lowers SD by 0.00441 bps, lowers CVaR95 by 0.00822 bps, and reduces average maximum venue share by 4.52 percentage points. Relative to ResidualMV, its mean premium is 0.00493 bps and its concentration reduction is 2.96 percentage points. Thus the empirical advantage is not lower expected cost; it is a more strongly diversified allocation with lower dispersion under the chosen penalty.
+
+\subsection{Direct numerical checks of the analytical propositions}
+The expanded validation suite tests the conditions and comparative statics of the formal results rather than citing theorems without numerical diagnostics. Table \ref{tab:propdiag} summarizes the outcomes.
+
+\begin{table}[t]\centering
+\caption{Proposition-linked numerical validation}\label{tab:propdiag}
+\begin{tabularx}{\textwidth}{p{2.2cm}X r}\toprule
+Result & Numerical diagnostic & Outcome\\\midrule
+Prop. \ref{prop:coverage} & 15 seeds at nominal 95\%, 90\%, and 80\% simultaneous coverage & mean absolute gap 0.50 pp\\
+Prop. \ref{prop:convex} & smallest eigenvalue of routed test Hessians & 0.55345\\
+Prop. \ref{prop:convex} & maximum quantity error / capacity violation & $2.22\times10^{-16}$ / 0\\
+Prop. \ref{prop:robust} & route-specific linear upper-bound violation rate & 0.37\%\\
+Thm. \ref{thm:decisionloss} & conditional proxy decision-loss bound on covered test points & 0 violations / 487 covered points\\
+Thm. \ref{thm:stability} & maximum empirical sensitivity divided by eigenvalue bound & 0.9948\\
+Prop. \ref{prop:frontier} & adjacent $\lambda$ checks for risk and base-cost monotonicity & 0 violations / 648 checks\\
+\bottomrule\end{tabularx}
+\end{table}
+
+The coverage experiment deserves careful interpretation. Mean empirical coverages are 94.37\%, 89.58\%, and 79.56\% at nominal 95\%, 90\%, and 80\%, respectively. Their average gaps are small, but individual dependent paths can deviate materially from nominal coverage. This is consistent with the theorem's role as an exchangeability benchmark rather than evidence that persistent market data satisfy its assumptions.
+
+The route-uniform proposition concerns the full conformal event, whereas the reported 0.37\% diagnostic is route-specific: even when one venue lies outside the rectangle, the weighted route can still remain below its upper linear-cost bound. The new decision-loss diagnostic conditions on the simultaneous rectangle event. Of 540 fixed-path test decisions, 487 are covered (90.19\%), and none violates Theorem \ref{thm:decisionloss}; mean covered proxy decision loss is 0.04278 bps against a mean bound of 0.94936 bps, with minimum numerical slack 0.68168 bps. The empirical stability check is similarly diagnostic rather than a proof; its importance is that no sampled perturbation exceeds the theorem's curvature bound.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.72\textwidth]{../results/publication_figures/fig01_coverage_calibration.pdf}
+\caption{Repeated simultaneous-coverage calibration. Light points are seed-level realizations; large markers and vertical intervals report the cross-seed mean and 95\% confidence interval. The diagonal is exact nominal calibration}\label{fig:coveragegrid}
+\end{figure}
+
+\subsection{Twenty-seed robustness and paired inference}
+The original seven-seed exercise is replaced by a 20-seed Monte Carlo evaluation, each with 1800 observations and the same frozen \SCPSD parameters. Mean simultaneous coverage across seeds is 90.17\%. Table \ref{tab:mc} reports the cross-seed averages.
+
+\begin{table}[t]\centering
+\caption{Twenty-seed routing robustness}\label{tab:mc}
+\begin{tabular}{lrrrr}\toprule
+Policy & Mean cost & Mean SD & Mean CVaR95 & Mean max share\\\midrule
+GraphMean & 1.13696 & 0.23439 & 1.76276 & 0.42147\\
+ConformalDiag & 1.13700 & 0.23435 & 1.76299 & 0.42383\\
+ResidualMV & 1.13769 & 0.23353 & 1.76164 & 0.41108\\
+\textsc{SC-PSD} & 1.14134 & 0.23138 & 1.76076 & 0.38188\\
+Greedy & 1.13843 & 0.23672 & 1.77081 & 0.43255\\
+Equal & 1.16194 & 0.22878 & 1.77691 & 0.25002\\
+\bottomrule\end{tabular}
+\end{table}
+
+Paired seed-level inference makes the trade-off sharper. Against ConformalDiag, the mean-cost difference is +0.00434 bps (95\% CI 0.00366 to 0.00502; paired $t$-test $p<10^{-10}$), while the SD difference is -0.00298 bps (95\% CI -0.00351 to -0.00245; $p<10^{-9}$). Average maximum venue share falls by 0.04195, and this reduction occurs in all 20 seeds. The CVaR95 difference is -0.00223 bps, but its 95\% CI spans zero and the paired $t$-test $p$-value is 0.22. Against ResidualMV, \SCPSD again has a statistically clear mean premium and dispersion/concentration reduction, while the tail-cost difference remains statistically weak. The evidence therefore supports a robust mean--dispersion--concentration exchange, not universal tail dominance.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.98\textwidth]{../results/publication_figures/fig02_cost_risk_concentration_frontier.pdf}
+\caption{Paired 20-seed effect profile relative to ConformalDiag. Panels report differences in mean cost, within-test standard deviation, and maximum venue share; intervals are 95\% confidence intervals for paired seed-level differences. Negative values indicate reductions relative to the benchmark}\label{fig:mctradeoff}
+\end{figure}
+
+\subsection{Factorial effect sizes with paired confidence intervals}
+The fixed-path and 20-seed results are supplemented by a factorial study that varies the simultaneous miscoverage level $\alpha\in\{0.05,0.10,0.20\}$, PSD price $\lambda\in\{0.10,0.20,0.80\}$, venue count $m\in\{4,8,12\}$, and four PSD geometries: diagonal uncertainty, calibration-residual correlation, dynamic graph, and a node-permuted graph. Each cell is repeated over six independent seeds. The estimand is the paired difference between the PSD route and ConformalDiag under the same seed, $\alpha$, and venue count; 95\% Student-$t$ intervals are calculated across seeds.
+
+Across all 108 PSD configurations, maximum venue share is lower in every cell and its confidence interval excludes zero in every cell. Dispersion is lower in every cell, although only 45.4\% of the cell-specific intervals exclude zero. Mean cost is higher in 105 of 108 cells, and 52.8\% of intervals exclude zero, reinforcing the interpretation of a robustness premium rather than a free improvement. Tail CVaR95 is lower in 105 of 108 cells, but only 1.9\% of the corresponding intervals exclude zero; the tail effect is directionally favorable and statistically weak at six seeds.
+
+At the primary slice $\alpha=0.10$, $\lambda=0.20$, the dynamic-graph specification reduces average maximum venue share by 3.79, 2.45, and 2.02 percentage points for four, eight, and 12 venues, respectively. The eight- and 12-venue dispersion intervals exclude zero, while all three tail-cost intervals include zero. Dynamic and permuted graph intervals are close throughout, again providing no evidence that topology itself drives the regularization benefit.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.99\textwidth]{../results/publication_figures/fig14_effect_size_confidence_intervals.pdf}
+\caption{Representative paired effect-size intervals from the factorial study at $\alpha=0.10$ and $\lambda=0.20$. Effects are PSD minus ConformalDiag. Panels show mean cost, cost dispersion, tail CVaR95, and average maximum venue share. Error bars are 95\% paired confidence intervals across six independent seeds; the complete $3\times3\times3\times4$ grid is archived in the supplementary CSV tables}\label{fig:effectci}
+\end{figure}
+
+\subsection{External NASDAQ-ITCH parameter-transfer proxy validation}
+\label{sec:itchproxy}
+A new external check uses the market-derived lit-pool coefficients reported by \citet{ji2026}. Their Section 5.3 reconstructs order books for NASDAQ BX, NASDAQ PSX, and the Nasdaq Stock Market on 27 March 2019, uses the 11:00--13:00 interval, divides it into 60 two-minute buckets, and samples a common time point across the three venues within each bucket. The paper estimates quantity-dependent mean PnL and variance surfaces from those synchronized snapshots. Its dark-pool parameters are generated rather than observed, so they are excluded from the transfer exercise here.
+
+We import the three published lit-pool coefficient pairs without refitting them and reconstruct the mean and variance proxy surfaces for test quantities 1--10. We then enumerate all 66 integer allocations of a 10-share parent order across PSX, BX, and NASDAQ and evaluate the Ji--Xu--Zhu mean--variance objective $\operatorname{Var}(X)-\rho\E[X]$. With $\rho=0$, the minimum-variance proxy allocates all 10 shares to BX; for $\rho\in\{0.5,1,2\}$, the selected action allocates all 10 shares to NASDAQ because its published mean-PnL surface dominates despite higher variance. The purpose is not to claim that either extreme route should be traded. Rather, the transfer confirms that the paper's optimization layer can be stress-tested against cost/risk surfaces estimated from an independent synchronized lit-pool study, and it exposes how strongly the preferred route depends on the risk criterion.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.94\textwidth]{../results/publication_figures/fig13_external_itch_parameter_transfer.pdf}
+\caption{External NASDAQ-ITCH published-parameter transfer based on \citet{ji2026}. Panel (a) reconstructs the three lit-pool mean-cost proxy curves from the reported coefficients. Panel (b) shows all 66 integer allocations of a 10-share parent order in mean-cost/variance space and highlights the actions selected by several mean--variance risk-tolerance values. This is a market-data proxy validation, not a new raw-feed or live-routing backtest}\label{fig:itchproxy}
+\end{figure}
+
+This external exercise is intentionally weaker than ingesting and reconstructing the raw feeds ourselves. The package therefore includes \texttt{empirical\_validation/run\_lobster\_proxy\_validation.py}, which accepts LOBSTER/ITCH-style order-book and message CSVs, constructs actual spread, depth, imbalance, order-flow, cancellation, activity, volatility, and cross-venue dislocation features, aligns venue states on a common one-second clock, and enforces chronological 50/20/15/15 train--calibration--validation--test partitions. No raw market file is bundled or claimed as executed. LOBSTER's output is based on NASDAQ TotalView-ITCH reconstruction and provides synchronized message/order-book rows suitable for such a follow-on audit \citep{huang2011lobster}.
+
+\subsection{Distribution shift: where fixed conformal calibration fails}
+The strongest empirical warning arises under distribution shift. A predictor and split-conformal calibrator trained on the baseline data-generating process are exposed to independent test streams with inflated noise, stress-dominant dynamics, an additive cost-level shift, and weaker or stronger relational dependence. Table \ref{tab:shift} reports simultaneous coverage for the fixed baseline and the online adaptive extension from \eqref{eq:adaptive-alpha}.
+
+\begin{table}[t]\centering
+\caption{Simultaneous coverage under distribution shift}\label{tab:shift}
+\begin{tabular}{lrr}\toprule
+Scenario & Fixed split & Adaptive online\\\midrule
+Same DGP & 0.8967 & 0.9000\\
+High noise & 0.5811 & 0.9044\\
+Stress dominant & 0.8033 & 0.9011\\
+Cost-level shift & 0.7356 & 0.9033\\
+Weak relational dependence & 0.6911 & 0.8944\\
+Strong relational dependence & 0.7833 & 0.9011\\
+\bottomrule\end{tabular}
+\end{table}
+
+This table materially limits the scope of Proposition \ref{prop:coverage}. Fixed split conformal is well calibrated only near its reference distribution. Under a 55\% noise inflation, coverage collapses to 58.11\%. The adaptive diagnostic widens intervals after misses and restores coverage to roughly 90\% in every scenario except the weak-relational case, where it reaches 89.44\%. This finding aligns with the motivation of adaptive conformal inference \citep{gibbs2021}; it also argues against deploying a frozen calibration quantile in a nonstationary market.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.88\textwidth]{../results/publication_figures/fig03_distribution_shift_recovery.pdf}
+\caption{Distribution-shift calibration recovery. Each horizontal segment links fixed-split coverage to the adaptive online value for the same scenario; the vertical reference marks the 90\% target}\label{fig:shiftcoverage}
+\end{figure}
+
+\subsection{Structured-PSD falsification}
+The optional graph-weighted PSD specification is subjected to a falsification test rather than treated as a central contribution. The simulator is rerun under weak, baseline, and strong relational dependence, and \SCPSD is compared with the same objective using a training-average graph or a label-permuted graph. Even in the strong-relational configuration, the dynamic, static, and permuted variants remain extremely close. Averaged over five seeds, strong-relational mean costs are 1.39072, 1.39256, and 1.39042 bps for dynamic, static, and permuted graphs; corresponding SDs are 0.32087, 0.32028, and 0.32103. The static graph produces somewhat lower concentration but at a higher mean cost; the dynamic and permuted variants are nearly indistinguishable.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.96\textwidth]{../results/publication_figures/fig04_graph_falsification.pdf}
+\caption{Graph falsification across weak, baseline, and strong relational regimes. Differences are measured relative to dynamic SC-PSD. A permuted graph remains close to zero in both mean cost and concentration, whereas the static graph trades higher mean cost for lower concentration; ConformalDiag provides a no-graph reference}\label{fig:graphfalsification}
+\end{figure}
+
+The conclusion is unambiguous: the simulation does not identify a topology-specific economic advantage. The optional graph-weighted matrix behaves mainly as one structured source of PSD curvature, and the main interpretation therefore remains generic uncertainty regularization rather than learned-topology superiority.
+
+\FloatBarrier
+\subsection{Computational scaling}
+The routing problem remains small enough for direct convex optimization. In the scalability profile, mean solve time is 0.51 ms with four venues, 0.52 ms with eight, 0.86 ms with 16, and 4.32 ms with 32. The corresponding 95th-percentile time at 32 venues is 8.63 ms. No solve failures occur in the sampled problems and the maximum quantity-conservation error is $1.55\times10^{-15}$. These figures are machine- and implementation-specific rather than universal latency guarantees, but they support the claim that the optimization layer itself is computationally modest for realistic venue counts.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.72\textwidth]{../results/publication_figures/fig05_scalability_profile.pdf}
+\caption{Computational scaling of the convex routing layer. Mean and 95th-percentile solve times are shown on logarithmic axes; the shaded band visualizes the sampled latency envelope between the two summaries}\label{fig:scaling}
+\end{figure}
+
+
+\subsection{Empirical-rigor extension: backtest integrity and execution realism}
+\label{sec:rigor}
+The empirical standards used for an alpha-generating trading strategy cannot be transferred mechanically to a smart order router. \SCPSD receives a parent order and chooses where to execute it; it does not choose securities or claim a return premium. Accordingly, the relevant empirical object is implementation cost conditional on the parent order, not portfolio alpha. The extension below adopts the safeguards that are identifying for execution while reserving return-factor regressions for a future end-to-end strategy in which parent orders are themselves generated by an investment rule. This distinction is consistent with the broader backtesting discipline in \citet{jansen2020}, with the emphasis on backtest/live dislocations, latency, fees and market impact in \citet{donadio2019}, and with the walk-forward and performance-analysis workflow described by \citet{strimpel2024}.
+
+\subsubsection{Point-in-time data controls and historical-universe protocol}
+For real market data, every feature used at decision time $t$ must be observable before the route is formed. The new data-integrity layer therefore requires exchange and receive timestamps, rejects records whose receive time precedes the exchange event, checks nonfinite and negative-size fields, flags crossed books, and records the venue and security membership interval. A historical security panel must retain delistings and other exits rather than reconstructing the past from the current universe. This is a protocol requirement rather than a claim about the present synthetic four-venue experiment, for which corporate survivorship is not statistically meaningful. The practical rationale follows the point-in-time and survivorship warnings in \citet{jansen2020}.
+
+A separate alignment placebo deliberately shifts predictors forward and backward. Under the declared causal alignment $X_t\mapsto Y_t$, held-out MAE is 0.15191 bps. The lagged design rises to 0.17077 bps and the future-shift placebo to 0.17046 bps. The placebo therefore does not create an artificial forecast gain. This check cannot prove the absence of every form of leakage, but it would expose a common timestamp-reversal failure.
+
+\subsubsection{Expanding walk-forward evaluation}
+The fixed train/calibration/validation/test experiment is supplemented by seven expanding-origin folds. Each fold preserves chronology, estimates the predictor only on past observations, calibrates conformal scores on a later but still pre-test block, selects routing hyperparameters on a separate validation block, and then opens a held-out test segment. No test observation is recycled for hyperparameter selection.
+
+Across the seven folds, mean execution cost averages 1.25231 bps for \SCPSD and 1.24739 bps for ConformalDiag. Average within-fold standard deviation is 0.28585 versus 0.28914 bps. Simultaneous coverage averages 87.14\%, with fold values ranging from 78.33\% to 96.67\%. The selected uncertainty penalty changes across folds. The implication is not that the router should be continuously optimized against realized test costs; rather, the calibration and risk-price parameters should be monitored and updated under a pre-specified schedule because a single frozen value is unlikely to remain appropriate through all market states.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.74\textwidth]{../results/publication_figures/fig06_walk_forward_validation.pdf}
+\caption{Expanding walk-forward diagnostics. Panel (a) reports the held-out mean-cost difference between SC-PSD and ConformalDiag in each fold together with the validation-selected $\lambda$. Panel (b) reports fold-level simultaneous coverage against the 90\% reference}\label{fig:walkforward}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Expanded empirical safeguards and their paper-specific interpretation.}\label{tab:rigor-map}
+\begin{tabularx}{\textwidth}{p{.25\textwidth}p{.19\textwidth}X}\toprule
+Safeguard & Status & Treatment in this paper\\\midrule
+Tick/LOB granularity & Partial & Synthetic pre-decision microstructure panel plus a production MBO/MBP schema; no synthetic observation is described as real tick data.\\
+Survivorship control & Protocol & Historical membership and delisting intervals are required for a real security panel; not an identifying issue in the fixed synthetic venue set.\\
+Look-ahead control & Implemented & Chronological folds, training-only transformations, separated calibration/validation/test, and a future-shift placebo.\\
+Execution costs & Implemented stress layer & Spread, dated fees, participation-sensitive impact, latency, adverse selection and stochastic slippage are separated.\\
+Multiple testing & Implemented & Moving-block White-style Reality Check and Romano--Wolf-style stepdown over a pre-specified 12-model parameter family.\\
+Risk-adjusted reporting & Adapted & Sharpe-/Sortino-/information-ratio-style statistics are computed on execution savings, without portfolio-return annualization.\\
+Fama--French alpha & Downstream only & Appropriate only after embedding the router in a return-generating strategy; it does not identify routing quality by itself.\\
+Regimes/sensitivity & Implemented & Six stress slices and 36 pre-specified $(\alpha,\lambda,\kappa)$ configurations.\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsubsection{Realistic transaction-cost stress accounting}
+A high-frequency execution result can disappear after spread, fees, impact, latency and slippage are included. The new stress layer therefore decomposes total cost into half-spread, explicit fee/rebate, participation-sensitive nonlinear impact, latency, adverse selection and stochastic slippage, with common random shocks across competing policies. This mirrors the execution-system concerns emphasized by \citet{donadio2019}. Coefficients in the present experiment are controlled stress parameters, not exchange-calibrated estimates.
+
+At 20\% synthetic participation, \SCPSD has lower nonlinear impact than ConformalDiag (0.05848 versus 0.06780 bps) because its allocation is less concentrated. That benefit is partly offset by greater spread/fee exposure; total stressed cost is 0.56142 bps for \SCPSD and 0.56191 bps for ConformalDiag in this stress specification. ResidualMV is lower still at 0.56034 bps. The decomposition is more informative than a single total: diversification can reduce impact without guaranteeing dominance after all venue-specific charges are aggregated. Real-data use of this module requires dated exchange fees/rebates; clearing charges and statutory transaction taxes are supported when applicable. Borrow cost is intentionally treated as an upstream position/carry input rather than fabricated as a venue-routing primitive.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.98\textwidth]{../results/publication_figures/fig07_transaction_cost_structure.pdf}
+\caption{Execution-realism stress decomposition. Panel (a) separates the modeled 20\% participation cost into spread, fees, nonlinear impact, latency, adverse selection, and stochastic slippage. Panel (b) isolates the nonlinear-impact component across participation rates, showing the impact benefit of less concentrated routing}\label{fig:costdecomp}
+\end{figure}
+
+\subsubsection{Serial inference and data-snooping control}
+Repeated strategy search can manufacture apparent winners. Following the logic of \citet{white2000} and the stepdown framework of \citet{romano2005}, a pre-specified 12-member \SCPSD family is compared with ConformalDiag using moving-block resampling. The best searched candidate has a very small benchmark-minus-candidate mean saving of $0.00016$ bps. The White-style Reality Check gives $p=0.562$, and the smallest Romano--Wolf adjusted $p$-value is 0.524. Thus there is no data-mining-adjusted evidence that any searched \SCPSD parameterization improves mean cost over the benchmark. This negative result is reported because multiplicity correction is meant to constrain the claim, not to certify a preferred model.
+
+The Deflated Sharpe Ratio is useful when the scientific outcome is a Sharpe ratio selected after many trials \citep{bailey2014}. Here, however, the primitive outcome is execution cost in basis points. The paper therefore reports a direct resampling-based multiple-testing analysis rather than relabeling an execution-cost statistic as a portfolio Sharpe ratio.
+
+\subsubsection{Risk-adjusted execution diagnostics}
+To connect with familiar trading diagnostics without changing the estimand, define execution saving relative to benchmark $b$ as $S_t=C_{b,t}-C_{p,t}$. Mean saving, saving volatility, hit rate, a mean-to-volatility ratio, a downside-only ratio, an information-ratio-style statistic, and cumulative-savings maximum drawdown are then computed on $S_t$. These are diagnostics of implementation-cost improvement, not annualized investment-return statistics.
+
+Relative to ConformalDiag, \SCPSD has mean saving $-0.00479$ bps with a moving-block 95\% interval $[-0.00661,-0.00288]$. Its saving-volatility ratio is $-0.2241$, downside ratio $-0.3165$, and cumulative-savings maximum drawdown $-2.6446$ bps. The signs reinforce the central empirical conclusion: \SCPSD purchases lower dispersion and concentration rather than mean execution savings in the current controlled environment.
+
+\subsubsection{Regime robustness and parameter sensitivity}
+The final audit evaluates calm, latent stress, high-volatility, high-latency, liquidity-drought and high-cancellation subsets. In the latent stress regime, \SCPSD mean cost is 1.57125 bps versus 1.56866 for ConformalDiag, while SD falls from 0.27325 to 0.26576 and the 95th percentile from 1.95373 to 1.93624. The same qualitative pattern appears in the high-volatility, high-latency, low-depth and high-cancellation slices: the mean premium remains small and positive while dispersion and upper quantiles are generally reduced.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.98\textwidth]{../results/publication_figures/fig09_regime_difference_profile.pdf}
+\caption{Regime-specific differences between SC-PSD and ConformalDiag. The three panels show changes in mean cost, dispersion, and the 95th percentile. Values to the right of zero indicate increases; values to the left indicate reductions}\label{fig:regimeprofile}
+\end{figure}
+
+A 36-configuration grid varies conformal miscoverage $\alpha\in\{0.05,0.10,0.20\}$, PSD-risk price $\lambda\in\{0,0.2,0.4,0.8\}$ and the optional structural propagation coefficient $\kappa\in\{0,0.4,0.8\}$. At 90\% nominal calibration, raising $\lambda$ from 0 to 0.8 reduces average maximum venue share from 0.4256 to approximately 0.321--0.328, while mean cost rises from 1.15355 to about 1.1636 bps. The transition is smooth rather than a single knife-edge optimum. In this simulator $\kappa$ has materially less influence than $\lambda$, again warning against attributing the diversification effect to dynamic topology alone.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.94\textwidth]{../results/publication_figures/fig08_parameter_sensitivity_frontiers.pdf}
+\caption{Parameter sensitivity across the full 36-configuration grid. Lines trace the response to $\lambda$ for each $\kappa$; narrow ribbons span the three nominal coverage levels (80\%, 90\%, and 95\%). The dominant comparative static is the smooth cost--concentration trade-off induced by $\lambda$}\label{fig:sensitivity}
+\end{figure}
+
+\subsubsection{Economic interpretation and factor-model boundary}
+The economic mechanism is execution reliability rather than return predictability. A venue can look cheapest in expectation while also exhibiting wide predictive uncertainty, shallow depth, elevated cancellation intensity or common fragility with another venue. \SCPSD explicitly prices that uncertainty and therefore reduces exposure to a single apparently attractive book. The cost of doing so is foregone mean-cost opportunity in benign states. This creates an economically interpretable frontier between expected execution cost and robustness, rather than an opaque claim that a black-box model ``finds alpha.''
+
+Fama--French factor regressions are valuable when the dependent variable is a portfolio return and the question is whether a strategy earns abnormal return beyond systematic factor exposure \citep{fama2015}. They are not an identifying test for a router that starts after a parent order already exists. If \SCPSD is later embedded in an end-to-end investment strategy, the final net return series should be evaluated after execution costs against appropriate factor benchmarks. Until then, inserting Fama--French alpha into the core routing experiment would answer a different question and could make the empirical design less, rather than more, rigorous.
+
+\section{Discussion}
+The empirical results support a specific interpretation of \SCPSD. The method is not a device for obtaining a lower point estimate of execution cost. In fact, the simplest mean-focused router wins that metric in the controlled environment, and the graph-diffusion predictor does not improve test MAE. The contribution lies in making forecast uncertainty an explicit, auditable decision variable.
+
+Three improvements over simpler routing baselines are empirically visible. First, simultaneous calibration matches the vector nature of the allocation decision. A marginal interval can be correct venue by venue while failing to control the event that matters to the route; the maximum-residual construction aligns the calibration unit with the decision unit. Second, the quadratic uncertainty term increases objective curvature and measurably reduces allocation sensitivity and concentration. The 20-seed experiment shows a 4.19 percentage-point reduction in average maximum venue share versus ConformalDiag and a consistent reduction in within-test dispersion. Third, the resulting optimizer remains transparent: every change in an allocation can be decomposed into the point forecast, uncertainty half-width, impact term, capacity, and PSD uncertainty term.
+
+The comparison with ResidualMV is particularly informative. A conventional covariance penalty already captures a meaningful part of the diversification benefit. \SCPSD does not render that baseline obsolete; it purchases additional concentration reduction at additional mean cost. Its conceptual improvement is that uncertainty magnitudes are tied to calibrated predictive errors rather than only to second moments of past residuals, and the robust linear term inherits a direct high-probability interpretation under the calibration assumption.
+
+The factorial confidence-interval study makes the same trade-off harder to attribute to one path or one hyperparameter choice. Concentration falls throughout the tested grid, and dispersion usually falls as well; mean cost generally rises, while tail-cost intervals remain wide. Because diagonal, dynamic-graph, and permuted-graph variants are close, this extension strengthens the generic PSD-regularization interpretation while weakening any topology-specific story.
+
+The external NASDAQ-ITCH parameter transfer adds a different kind of evidence. It does not validate realized \SCPSD savings, but it anchors part of the empirical discussion to independently estimated lit-pool cost and variance surfaces and reproduces the strong sensitivity of routing to the risk criterion. That is useful external grounding without converting published coefficients into pseudo-raw data.
+
+Relative to RISE and RISE++, the advantage is different. \SCPSD does not improve their regret guarantees and does not solve their partial-feedback exploration problem. Where a sufficiently rich supervised venue-cost feed exists, however, \SCPSD avoids discretizing a potentially large action set and produces a deterministic constrained allocation once forecasts are available. Conversely, when only bandit feedback is available or exploration is central, the Ji--Xu--Zhu framework is methodologically better matched to the problem \citep{ji2026}.
+
+Relative to decision-focused and reinforcement-learning approaches, the principal benefit is inspectability rather than representational power. End-to-end systems can exploit decision loss directly and may learn richer sequential behavior \citep{kweon2024,schnaubelt2022}. The modular \SCPSD architecture is easier to recalibrate, stress, and audit. That distinction matters for execution governance, but it should not be translated into a blanket performance claim.
+
+Finally, the distribution-shift experiment changes the practical recommendation. A frozen split-conformal quantile should be regarded as a research baseline, not a production calibration policy. The adaptive extension recovers coverage in the designed stress scenarios and is consistent with the motivation of \citet{gibbs2021}, but its formal guarantee would need to be developed for the exact score process and market dependence structure used in deployment. The strongest next theoretical extension is therefore adaptive simultaneous calibration under dependent observations, not another increase in predictor complexity.
+
+\section{Limitations and Operational Considerations}
+\subsection{Threats to validity and required real-data study}
+The expanded empirical suite clarifies the limitations that remain.
+
+First, external validity remains unresolved at the policy-outcome level. All multi-venue routing outcomes are still generated by a controlled simulator. The new NASDAQ-ITCH transfer imports published lit-pool estimates from \citet{ji2026} and therefore adds an independent market-derived check on the cost/risk surface, but it is not a new raw-feed reconstruction and contains no realized fills generated by \SCPSD. The evidence supports claims about mechanism, stability, calibration, and computation, but not live-market savings. \citet{ji2026} and \citet{irshad2026} set a higher empirical bar by running their own real-market studies. A top empirical finance submission would still require synchronized observations across actual venues.
+
+Second, exchangeability is not a realistic stationary description of high-frequency markets. The repeated baseline experiment is close to nominal coverage on average, but the shift experiments show severe undercoverage. Intraday seasonality, market events, volatility clustering, venue outages, and fee changes all imply that a fixed calibration score distribution can age rapidly. The adaptive extension is promising, yet it is not a substitute for a theorem tailored to dependent sequential data.
+
+Third, displayed capacity is uncertain. Queue priority, hidden liquidity, order types, cancels, and adverse selection can make observed depth a poor proxy for executable size. A real-data study should model fill probability and capacity jointly or impose conservative chance constraints.
+
+Fourth, the optional graph-weighted PSD specification is statistical rather than causal, and its incremental value is not identified by the present simulation. The new relational-strength stress test reinforces this concern: even when the data-generating process strengthens cross-venue dependence, static and permuted graphs remain close to the dynamic graph. Strong topology claims therefore require an empirical design in which economically meaningful edges improve prediction, interval sharpness, allocation stability, or realized cost beyond matched regularization controls.
+
+Fifth, the comparison set remains incomplete for a live execution study. RISE/RISE++ should be implemented only when partial-feedback assumptions can be matched; a Cont--Kukanov placement model requires fill and queue inputs; VWAP/TWAP and Almgren--Chriss are temporal parent-order benchmarks rather than direct one-step venue substitutes; and a reinforcement-learning benchmark requires a credible sequential environment. Any subsequent market-data study should preserve these distinctions rather than force unlike methods into an artificial common protocol.
+
+A defensible real-data protocol starts from synchronized market-by-order or deep market-by-price feeds for the same instrument across several venues. Timestamps must be normalized to a common clock; books reconstructed venue by venue; fees and rebates mapped by date; locked and crossed markets treated under an explicit rule; and acknowledgements, cancels, executions, and fill outcomes retained when licensing permits. The accompanying package includes \texttt{empirical\_validation/real\_data\_schema\_adapter.py}, which validates the expected common schema without downloading or fabricating proprietary observations.
+
+Prediction targets, recalibration cadence, route horizon, parent-order sizes, latency assumptions, and benchmark choices should be frozen before the final market test. Statistical inference should exploit paired decisions, use block methods for serial dependence, and correct for multiple comparisons when many baselines are examined. Economic significance should be reported in basis points and currency units, with computational and latency costs included.
+
+\subsection{Operational boundaries}
+A mathematical router is not a complete trading system. The optimizer should sit behind an independent pre-trade risk gateway that can reject or clip allocations regardless of model output. Quantity limits, price collars, venue restrictions, stale-data checks, clock-drift checks, and kill switches belong outside the learned model. Missing feeds should trigger a documented fallback hierarchy rather than implicit imputation into a live route.
+
+Model logging should preserve the input timestamp, feature vector, point forecast, conformal scale, half-width, capacity, PSD risk matrix, each objective component, solver status, final route, and realized evaluation outcome. These fields make post-trade review possible and expose whether a poor decision came from prediction, calibration, risk geometry, capacity, or optimization. They also make the research code easier to audit than an end-to-end policy whose internal state cannot be economically decomposed.
+
+\section{Conclusion}
+We develop a smart-routing architecture that prices predictive uncertainty before allocating the parent order, rather than reporting uncertainty only after the decision. A maximum normalized residual produces a simultaneous conformal rectangle, and a convex program combines point forecasts, uncertainty widths, impact, capacity, and positive-semidefinite uncertainty curvature. The resulting controller admits an explicit simultaneous-coverage benchmark, transparent existence and uniqueness conditions, a route-uniform upper-cost statement for the uncertain linear component, an execution-proxy decision-loss guarantee relative to a full-information oracle route, a Lipschitz allocation-stability bound, and a monotone cost--uncertainty frontier.
+
+The enlarged empirical study narrows the claims that the evidence can support. Theorem-linked diagnostics behave as predicted in the controlled environment: average coverage is close to nominal across repeated baseline runs, routed Hessians remain positive, feasibility errors are negligible, the new proxy decision-loss bound has no violation on covered test decisions, sampled perturbations respect the stability bound, and the numerical risk frontier is monotone. Across 20 independent seeds, \SCPSD consistently reduces cost dispersion and venue concentration, but it does so by paying a statistically clear mean-cost premium. The factorial confidence-interval grid reproduces the concentration effect across all tested $\alpha$, $\lambda$, venue counts, and PSD specifications, while tail-cost intervals remain weak. These results are preferable to a single ``best policy'' ranking because they make the cost of robustness explicit.
+
+Two findings prevent an overly broad novelty claim. First, graph diffusion does not improve point-prediction accuracy over an own-venue ridge benchmark on the present generator. Second, static and permuted graphs remain close to the dynamic graph even when relational dependence is strengthened. The empirical support is therefore strongest for calibrated uncertainty regularization and curvature-induced stability; the optional topology experiment is retained only as a negative robustness result.
+
+The distribution-shift study identifies the next methodological priority. Fixed split conformal calibration can fail badly once noise, stress persistence, or cost levels move away from the calibration regime. An online adaptive extension restores coverage near the target in the designed stress scenarios, but its formal analysis remains open. A natural continuation is thus an adaptive simultaneous conformal theory for dependent venue-cost vectors, followed by real-market evaluation of alternative PSD risk geometries on synchronized multi-venue data.
+
+The evidence supports a reproducible theory-and-mechanism study rather than a live-market trading-performance claim. The external NASDAQ-ITCH parameter transfer improves empirical grounding but does not change that status. A raw-feed real-market validation that preserves the current separation of training, calibration, validation, and final testing---and that matches information structures when comparing with bandit, decision-focused, and reinforcement-learning baselines---would determine whether any structured PSD geometry adds value beyond generic uncertainty aversion.
+
+\section*{Statements and Declarations}
+\addcontentsline{toc}{section}{Statements and Declarations}
+\textbf{Funding.} No external funding was received for this study.
+
+\textbf{Competing interests.} The author declares no financial or non-financial competing interests relevant to this work.
+
+\textbf{Author contributions.} Ehsan Hakimian: conceptualization, methodology, formal analysis, software, validation, investigation, visualization, writing---original draft, and writing---review and editing.
+
+\textbf{Data availability.} The controlled routing experiments use synthetic data generated by the scripts included in the accompanying research package. Generated datasets and derived tables required to reproduce those results are included. The external NASDAQ-ITCH parameter-transfer exercise uses only published lit-pool coefficients from \citet{ji2026}; no proprietary raw exchange observations are redistributed or claimed as newly re-estimated. The raw-data adapter contains no proprietary observations.
+
+\textbf{Code availability.} Source code, unit tests, environment requirements, and reproducibility commands are included in the accompanying package.
+
+\textbf{Ethics approval and consent to participate.} Not applicable; the study does not involve human participants or animals.
+
+\appendix
+\section{Proofs}
+\subsection{Proof of Proposition \ref{prop:coverage}}
+Condition on the fitted predictor and scale rule. Let $R_1,\ldots,R_{n_c}$ denote the calibration scores and $R_{n_c+1}$ the next score. Under exchangeability, the rank of $R_{n_c+1}$ among the $n_c+1$ scores is uniform up to the usual conservative treatment of ties. If $k_\alpha\le n_c$, the event $R_{n_c+1}\le R_{(k_\alpha)}$ has probability at least $k_\alpha/(n_c+1)\ge1-\alpha$. If $k_\alpha=n_c+1$, the definition $\widehat q_\alpha=+\infty$ makes the event certain, so the same lower bound holds. By definition of the maximum normalized residual, $R_{n_c+1}\le\widehat q_\alpha$ is equivalent to $|Y_{it}-\widehat\mu_{it}|\le r_{it}$ for every venue $i$, which is exactly $Y_t\in\Gamma_t$.
+
+\subsection{Proof of Proposition \ref{prop:convex}}
+The feasible set is the intersection of a hyperplane and a box. Under the capacity condition it is nonempty, closed, and bounded, hence compact. Since $H_t\succeq0$ and $P_t\succeq0$, the quadratic Hessian $M_t=H_t+2\lambda P_t$ is positive semidefinite, so the objective is continuous and convex and therefore attains a minimum on $\mathcal U_t$.
+
+For uniqueness, suppose two distinct feasible points $u$ and $u'$ were both minimizers and set $v=u-u'\ne0$. Because the feasible set is convex, the complete segment joining them is feasible, and $v$ is a feasible difference direction with $\one^\top v=0$. The assumed inequality $v^\top M_tv>0$ makes the quadratic objective strictly convex along that segment. Two distinct endpoints of a strictly convex feasible segment cannot both minimize the objective. Hence the minimizer is unique.
+
+\subsection{Proof of Proposition \ref{prop:robust}}
+On $Y_t\in\Gamma_t$, $Y_{it}\le\widehat\mu_{it}+r_{it}$ for each $i$. Every feasible allocation is nonnegative, so multiplication by $u_i$ preserves the inequality. Summation gives \eqref{eq:robust}. The event is independent of which feasible route is selected afterward, so the inequality holds simultaneously for all $u\in\mathcal U_t$ on that event. Proposition \ref{prop:coverage} supplies its probability.
+
+\subsection{Proof of Theorem \ref{thm:decisionloss}}
+On $Y_t\in\Gamma_t$, componentwise $Y_t\le\widehat\mu_t+r_t$. Because all feasible routes are nonnegative and $\beta\ge1$,
+\begin{align*}
+C_t(u_t^{\mathrm{SC}};Y_t)
+&\le (\widehat\mu_t+r_t)^\top u_t^{\mathrm{SC}}+\tfrac12(u_t^{\mathrm{SC}})^\top H_tu_t^{\mathrm{SC}}\\
+&\le (\widehat\mu_t+\beta r_t)^\top u_t^{\mathrm{SC}}+\tfrac12(u_t^{\mathrm{SC}})^\top H_tu_t^{\mathrm{SC}}+\lambda(u_t^{\mathrm{SC}})^\top P_tu_t^{\mathrm{SC}}\\
+&\le (\widehat\mu_t+\beta r_t)^\top u_t^{\mathrm{or}}+\tfrac12(u_t^{\mathrm{or}})^\top H_tu_t^{\mathrm{or}}+\lambda(u_t^{\mathrm{or}})^\top P_tu_t^{\mathrm{or}},
+\end{align*}
+where the last inequality follows from optimality of $u_t^{\mathrm{SC}}$ for \eqref{eq:scpsd}. Subtracting $C_t(u_t^{\mathrm{or}};Y_t)$ yields
+\begin{equation*}
+C_t(u_t^{\mathrm{SC}};Y_t)-C_t(u_t^{\mathrm{or}};Y_t)
+\le (\widehat\mu_t+\beta r_t-Y_t)^\top u_t^{\mathrm{or}}+\lambda(u_t^{\mathrm{or}})^\top P_tu_t^{\mathrm{or}}.
+\end{equation*}
+Again on $Y_t\in\Gamma_t$, $\widehat\mu_t-Y_t\le r_t$ componentwise, so the first term is at most $(\beta+1)r_t^\top u_t^{\mathrm{or}}$. Nonnegativity and $\one^\top u_t^{\mathrm{or}}=q_t$ imply $r_t^\top u_t^{\mathrm{or}}\le q_t\norm{r_t}_\infty$. Finally, $\norm{u_t^{\mathrm{or}}}_2\le\norm{u_t^{\mathrm{or}}}_1=q_t$ gives $(u_t^{\mathrm{or}})^\top P_tu_t^{\mathrm{or}}\le q_t^2\norm{P_t}_2$. The lower bound is immediate because $u_t^{\mathrm{or}}$ minimizes $C_t(\cdot;Y_t)$ on the same feasible set. Proposition \ref{prop:coverage} supplies the probability statement.
+
+\subsection{Proof of Theorem \ref{thm:stability}}
+Let $u=u(c)$ and $v=u(c')$. First-order optimality over the same closed convex feasible set gives
+\begin{align}
+(c+M_tu)^\top(v-u)&\ge0,\\
+(c'+M_tv)^\top(u-v)&\ge0.
+\end{align}
+Adding yields $(u-v)^\top M_t(u-v)\le(c-c')^\top(v-u)$. The vector $u-v$ is itself a feasible difference because both optimizers belong to $\mathcal U_t$; therefore the theorem's global feasible-difference curvature assumption applies directly. By that assumption and Cauchy--Schwarz,
+\begin{equation*}
+m_t\norm{u-v}_2^2\le\norm{c-c'}_2\norm{u-v}_2.
+\end{equation*}
+If $u=v$, the claim is immediate. Otherwise divide by $m_t\norm{u-v}_2$. This proof does not invoke an active-face tangent space.
+
+\subsection{Proof of Proposition \ref{prop:frontier}}
+Optimality at $\lambda_1$ and $\lambda_2$ gives
+\begin{align*}
+f(u_{\lambda_1})+\lambda_1R(u_{\lambda_1})&\le f(u_{\lambda_2})+\lambda_1R(u_{\lambda_2}),\\
+f(u_{\lambda_2})+\lambda_2R(u_{\lambda_2})&\le f(u_{\lambda_1})+\lambda_2R(u_{\lambda_1}).
+\end{align*}
+Adding and using $\lambda_2>\lambda_1$ gives $R(u_{\lambda_2})\le R(u_{\lambda_1})$. Substitution into the first inequality gives $f(u_{\lambda_1})\le f(u_{\lambda_2})$. With nonunique solutions, select minimizers consistent with these inequalities.
+
+\section{Reproducibility commands}
+From the package root:
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\activate
+pip install -r code/requirements.txt
+PYTHONPATH=code python code/run_experiment.py --out results --data-out data
+PYTHONPATH=code python code/run_multiseed.py
+PYTHONPATH=code python empirical_validation/run_empirical_validation.py
+PYTHONPATH=code python empirical_validation/major_revision_extensions.py
+PYTHONPATH=code python empirical_rigor/run_empirical_rigor.py
+PYTHONPATH=code pytest -q code/tests empirical_validation/tests empirical_rigor/tests
+\end{lstlisting}
+The primary random seed is 20260901. The expanded audit additionally uses 15 fixed seeds for repeated coverage and 20 fixed seeds for routing robustness. The scripts overwrite generated tables and figures from declared configurations; no empirical result requires manual editing. The real-data schema adapter performs validation only and never fabricates missing exchange observations.
+
+\printbibliography[title={References}]
+\end{document}
