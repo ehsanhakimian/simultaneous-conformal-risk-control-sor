@@ -1,0 +1,9 @@
+{
+  "status": "external published-parameter market-data proxy validation",
+  "raw_itch_reestimated_here": false,
+  "live_multi_venue_execution_backtest": false,
+  "source": "Ji, Xu and Zhu (2026), Risk-Aware Linear Bandits: Theory and Applications in Smart Order Routing",
+  "source_details": "Published lit-pool coefficients estimated from synchronized BX, PSX and NASDAQ order-book snapshots on 2019-03-27, 11:00-13:00; 60 two-minute buckets. Dark-pool parameters from that paper are excluded because they were generated synthetically.",
+  "parent_quantity": 10,
+  "action_count": 66
+}

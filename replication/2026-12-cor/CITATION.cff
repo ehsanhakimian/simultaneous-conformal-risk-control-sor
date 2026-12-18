@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Please cite this research software and the associated manuscript."
+title: "Conformal Cost Certificates and Allocation Stability in Multi-Venue Smart Order Routing"
+authors:
+  - family-names: Hakimian
+    given-names: Ehsan
+    orcid: "https://orcid.org/0009-0001-4721-1361"
+version: "2026.12-market-integrated"
+date-released: 2026-12-18
+repository-code: "https://github.com/ehsanhakimian/simultaneous-conformal-risk-control-sor"

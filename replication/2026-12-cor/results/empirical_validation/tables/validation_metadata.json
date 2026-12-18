@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-09-02",
+  "evidentiary_status": "controlled synthetic mechanism study; not exchange evidence",
+  "primary_seed": 20260901,
+  "primary_steps": 3600,
+  "monte_carlo_seed_count": 20,
+  "monte_carlo_steps_per_seed": 1800,
+  "coverage_repetition_seeds": 15,
+  "coverage_alpha_levels": [
+    0.05,
+    0.1,
+    0.2
+  ],
+  "primary_gc_parameters": {
+    "lambda": 0.2,
+    "kappa": 0.4
+  },
+  "residual_mv_eta": 1.6,
+  "proposition_diagnostics": {
+    "prop1_mean_abs_coverage_gap": 0.004979423868312775,
+    "prop2_min_hessian_eigenvalue": 0.5534502040882601,
+    "prop2_max_quantity_error": 2.220446049250313e-16,
+    "prop2_max_capacity_violation": 0.0,
+    "prop3_test_bound_violation_rate": 0.003703703703703704,
+    "stability_max_ratio_over_bound": 0.9947664949461065,
+    "prop5_graph_risk_monotonicity_violations": 0,
+    "prop5_base_cost_monotonicity_violations": 0,
+    "prop5_total_adjacent_checks": 648
+  }
+}

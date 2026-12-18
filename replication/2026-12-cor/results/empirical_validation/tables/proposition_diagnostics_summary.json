@@ -1,0 +1,16 @@
+{
+  "prop1_mean_abs_coverage_gap": 0.004979423868312775,
+  "prop2_min_hessian_eigenvalue": 0.5534502040882601,
+  "prop2_max_quantity_error": 2.220446049250313e-16,
+  "prop2_max_capacity_violation": 0.0,
+  "prop3_test_bound_violation_rate": 0.003703703703703704,
+  "decision_regret_covered_fraction": 0.9018518518518519,
+  "decision_regret_covered_violation_rate": 0.0,
+  "decision_regret_min_covered_slack": 0.6816837759083889,
+  "decision_regret_mean_covered_bound": 0.9493646021853798,
+  "decision_regret_mean_covered_proxy_regret": 0.04278057063258278,
+  "stability_max_ratio_over_bound": 0.9947664949461065,
+  "prop5_graph_risk_monotonicity_violations": 0,
+  "prop5_base_cost_monotonicity_violations": 0,
+  "prop5_total_adjacent_checks": 648
+}

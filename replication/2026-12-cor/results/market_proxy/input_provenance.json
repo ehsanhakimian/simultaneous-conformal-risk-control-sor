@@ -1,0 +1,182 @@
+[
+  {
+    "venue": "kraken",
+    "date": "2026-03-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/03/01/XBT-USD.csv.gz",
+    "rows": 2555770,
+    "invalid": 0,
+    "grid_rows": 8480,
+    "sha256": "e671250af532c1f4795a3be8bab5c5a563ad0008eb6b4ad1658c612e1fa5739c"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-03-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/03/01/BTCUSD.csv.gz",
+    "rows": 214306,
+    "invalid": 0,
+    "grid_rows": 8541,
+    "sha256": "14c9dc29166dc4686795284faf04a63de7f2b5d06ddb91a9778152edf72aa2c8"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-04-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/04/01/XBT-USD.csv.gz",
+    "rows": 2096349,
+    "invalid": 0,
+    "grid_rows": 8546,
+    "sha256": "b4eb15a84289caecf23ad3191e38d325d41558566a6fbceafa2b1c5a26d58b47"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-04-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/04/01/BTCUSD.csv.gz",
+    "rows": 213575,
+    "invalid": 0,
+    "grid_rows": 8547,
+    "sha256": "28f4f573bb49e6bcf9f4c42f74bfa5bcf9587037f636781de504f3ad734df968"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-05-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/05/01/XBT-USD.csv.gz",
+    "rows": 1195217,
+    "invalid": 0,
+    "grid_rows": 7969,
+    "sha256": "3231149f35cead6a839029ef9700b6d7668c5686830d4c4b0b96692c55302e63"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-05-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/05/01/BTCUSD.csv.gz",
+    "rows": 188285,
+    "invalid": 0,
+    "grid_rows": 8300,
+    "sha256": "7e824232452c861acfb8dae52f9b8c866588335f1441876c4260ac68462b42b5"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-06-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/06/01/XBT-USD.csv.gz",
+    "rows": 2290209,
+    "invalid": 0,
+    "grid_rows": 8400,
+    "sha256": "5dc241a3249bd56b4cf3234ba7c82846c9745b644eadbcae7711c984b9a73f0a"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-06-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/06/01/BTCUSD.csv.gz",
+    "rows": 209385,
+    "invalid": 0,
+    "grid_rows": 8453,
+    "sha256": "58c310403437f293af9c2d92022af336ad75b8932b4e6a3226080cf3954eb4b7"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-07-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/07/01/XBT-USD.csv.gz",
+    "rows": 3599408,
+    "invalid": 0,
+    "grid_rows": 8553,
+    "sha256": "fd96ec3727833ba211b9c90b6a479bb98740b50f7ed0c69a48d8e97a99c239a0"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-07-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/07/01/BTCUSD.csv.gz",
+    "rows": 234886,
+    "invalid": 0,
+    "grid_rows": 8581,
+    "sha256": "a55ad397c4350d62205f208965f2955d952a8ece06fb489de9684cf29d0cd0e2"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-08-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/08/01/BTC-USD.csv.gz",
+    "rows": 894387,
+    "invalid": 0,
+    "grid_rows": 7656,
+    "sha256": "d659569ff56f130c082a6e10948594cfd2ce12251c2935715bab3741720d6699"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-08-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/08/01/BTCUSD.csv.gz",
+    "rows": 144050,
+    "invalid": 0,
+    "grid_rows": 7119,
+    "sha256": "da48256ebf0ee799b11367bcdf8dcd2c6d3b14bda08bdceca025b319e21166da"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-09-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/09/01/BTC-USD.csv.gz",
+    "rows": 2632930,
+    "invalid": 0,
+    "grid_rows": 8447,
+    "sha256": "9c83e9c28536edc074bfea5d8a771fd296189b413ebcbd6cae2035b8c3408acd"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-09-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/09/01/BTCUSD.csv.gz",
+    "rows": 216680,
+    "invalid": 0,
+    "grid_rows": 8520,
+    "sha256": "50bef1870c7b8a81315645145103e9c73ba65a28325ac96224e217548757777a"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-10-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/10/01/BTC-USD.csv.gz",
+    "rows": 2370321,
+    "invalid": 0,
+    "grid_rows": 8515,
+    "sha256": "01bf48290d4ab6ba47517f6149a6665216711651783ec0763b2deb32e23881e3"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-10-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/10/01/BTCUSD.csv.gz",
+    "rows": 210385,
+    "invalid": 0,
+    "grid_rows": 8492,
+    "sha256": "c775dd0ab0e6abc69019938ae81c78471298de77b87fc3d93616b54853b0dec4"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-11-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/11/01/BTC-USD.csv.gz",
+    "rows": 738418,
+    "invalid": 0,
+    "grid_rows": 7866,
+    "sha256": "f950ff2c3b4a423baca20030e1a79afa0e7eccf97a53027dece411c97d7ec5da"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-11-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/11/01/BTCUSD.csv.gz",
+    "rows": 160637,
+    "invalid": 0,
+    "grid_rows": 7852,
+    "sha256": "cb708efd92977d4366eb6191db36f0c68428526a9cd678a30397c38dbde74b29"
+  },
+  {
+    "venue": "kraken",
+    "date": "2026-12-01",
+    "url": "https://datasets.tardis.dev/v1/kraken/book_snapshot_5/2026/12/01/BTC-USD.csv.gz",
+    "rows": 4336188,
+    "invalid": 0,
+    "grid_rows": 8634,
+    "sha256": "6db7e8366ba44b5f8c1b550ff5da93fbd22816f3b66e928f8561ae3f782338a0"
+  },
+  {
+    "venue": "bitstamp",
+    "date": "2026-12-01",
+    "url": "https://datasets.tardis.dev/v1/bitstamp/book_snapshot_5/2026/12/01/BTCUSD.csv.gz",
+    "rows": 244092,
+    "invalid": 0,
+    "grid_rows": 8625,
+    "sha256": "55f29ffee95a3385e8de9be687d0448127aa35dc663e191930a069b118a48a27"
+  }
+]

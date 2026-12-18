@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-09-08",
+  "effect_grid_seeds": [
+    101,
+    211,
+    307,
+    503,
+    701,
+    1009
+  ],
+  "effect_grid_steps": 1200,
+  "effect_grid_test_points_per_seed_alpha": 60,
+  "effect_grid_alpha": [
+    0.05,
+    0.1,
+    0.2
+  ],
+  "effect_grid_lambda": [
+    0.1,
+    0.2,
+    0.8
+  ],
+  "effect_grid_venue_count": [
+    4,
+    8,
+    12
+  ],
+  "effect_grid_psd_specs": [
+    "Diagonal",
+    "ResidualCov",
+    "DynamicGraph",
+    "PermutedGraph"
+  ],
+  "external_market_status": "published NASDAQ-ITCH parameter-transfer proxy; not a new raw-feed or live-routing backtest"
+}

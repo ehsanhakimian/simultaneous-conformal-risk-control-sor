@@ -1,0 +1,47 @@
+{
+  "venues": {
+    "kraken": "XBT-USD",
+    "bitstamp": "BTCUSD"
+  },
+  "dates": [
+    "2026-03-01",
+    "2026-04-01",
+    "2026-05-01",
+    "2026-06-01",
+    "2026-07-01",
+    "2026-08-01",
+    "2026-09-01",
+    "2026-10-01",
+    "2026-11-01",
+    "2026-12-01"
+  ],
+  "train": 39673,
+  "cal": 13100,
+  "validation": 8155,
+  "test": 14822,
+  "feasible_test": 14772,
+  "fee_assumption": "zero explicit fee; quote proxy, not net execution",
+  "impact_assumption": "fixed quadratic scenario, not estimated fills",
+  "horizon_seconds": 10,
+  "quantity_btc": 0.05,
+  "split_days": {
+    "train": [
+      "2026-03-01",
+      "2026-04-01",
+      "2026-05-01",
+      "2026-06-01",
+      "2026-07-01"
+    ],
+    "calibration": [
+      "2026-08-01",
+      "2026-09-01"
+    ],
+    "reserved": [
+      "2026-10-01"
+    ],
+    "test": [
+      "2026-11-01",
+      "2026-12-01"
+    ]
+  }
+}
